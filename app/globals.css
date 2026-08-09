@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-sans: "Inter", "DM Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "Space Mono", ui-monospace, monospace;
+}
+
+html,
+body {
+  height: 100%;
+  background: #090d16;
+  color: #dbe7ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: #0d1321;
+}
+::-webkit-scrollbar-thumb {
+  background: #26365a;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #33477a;
+}
+
+.field {
+  width: 100%;
+  border-radius: 6px;
+  border: 1px solid #2a3854;
+  background: #0e1729;
+  padding: 6px 8px;
+  font-size: 11px;
+  color: #dbe7ff;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+.field:focus {
+  border-color: #4f8cff;
+}
+.field:disabled {
+  opacity: 0.45;
+}
+
+.no-select {
+  user-select: none;
+}
