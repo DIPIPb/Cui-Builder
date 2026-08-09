@@ -65,7 +65,10 @@ function generateElementCode(
     lines.push(`${indent}container.Add(new CuiPanel`);
     lines.push(`${indent}{`);
     if (el.hasImage) {
-      lines.push(`${indent}    Image = { Color = "${colorString(el.colorHex, el.colorAlpha)}" },`);
+      const imgProps: string[] = [`Color = "${colorString(el.colorHex, el.colorAlpha)}"`];
+      if (el.sprite) imgProps.push(`Sprite = "${escapeCs(el.sprite)}"`);
+      if (el.material) imgProps.push(`Material = "${escapeCs(el.material)}"`);
+      lines.push(`${indent}    Image = { ${imgProps.join(", ")} },`);
     }
     lines.push(`${indent}    CursorEnabled = false,`);
     lines.push(rectTransformBlock(el, indent + "    "));
@@ -121,10 +124,18 @@ function generateElementCode(
     lines.push(`${indent}    Parent = ${parentArg},`);
     lines.push(`${indent}    Components =`);
     lines.push(`${indent}    {`);
-    if (el.imageUrl) {
-      lines.push(`${indent}        new CuiRawImageComponent { Url = "${escapeCs(el.imageUrl)}", Color = "${colorString(el.colorHex, el.colorAlpha)}" },`);
+    // Sprite set -> in-game asset via CuiImageComponent (Image). Otherwise -> CuiRawImageComponent (Url/Texture).
+    if (el.sprite) {
+      const props: string[] = [`Sprite = "${escapeCs(el.sprite)}"`];
+      if (el.material) props.push(`Material = "${escapeCs(el.material)}"`);
+      props.push(`Color = "${colorString(el.colorHex, el.colorAlpha)}"`);
+      lines.push(`${indent}        new CuiImageComponent { ${props.join(", ")} },`);
     } else {
-      lines.push(`${indent}        new CuiRawImageComponent { Color = "${colorString(el.colorHex, el.colorAlpha)}" },`);
+      const props: string[] = [];
+      if (el.imageUrl) props.push(`Url = "${escapeCs(el.imageUrl)}"`);
+      if (el.material) props.push(`Material = "${escapeCs(el.material)}"`);
+      props.push(`Color = "${colorString(el.colorHex, el.colorAlpha)}"`);
+      lines.push(`${indent}        new CuiRawImageComponent { ${props.join(", ")} },`);
     }
     lines.push(`${indent}        new CuiRectTransformComponent`);
     lines.push(`${indent}        {`);
@@ -181,14 +192,18 @@ function orderForRender(elements: CuiElement[]): CuiElement[] {
   return out;
 }
 
-export function generateUiMethod(project: Project, rootUiName = "OutpostControl.Root"): string {
+export function generateUiMethod(project: Project, layer = "Overlay"): string {
   const idToName = new Map(project.elements.map((e) => [e.id, e.name]));
   const ordered = orderForRender(project.elements).filter((e) => e.visible);
   const indent = "        ";
 
   const body = ordered
     .map((el) => {
-      const parentRef = el.parentId ? idToName.get(el.parentId) ?? rootUiName : rootUiName;
+      // Root-level elements (parentId === null) attach to the real Rust CUI layer
+      // ("Overlay"/"Hud"), not to a made-up container name — that name is never
+      // added as an actual CuiElement, so the whole UI silently fails to appear
+      // in-game if it's used as a parent string.
+      const parentRef = el.parentId ? idToName.get(el.parentId) ?? layer : layer;
       return generateElementCode(el, parentRef, indent, idToName);
     })
     .join("\n\n");
@@ -214,9 +229,23 @@ function openHandlerSignature(runtime: Project["runtime"], methodName: string): 
 
 export function generateFullPlugin(project: Project): string {
   const pluginClass = sanitizeIdentifier(project.pluginName, "MyPlugin");
-  const rootUiName = `${pluginClass}.Root`;
+  const uiLayer = "Overlay";
   const commandName = project.commandName || "myui";
-  const uiBody = generateUiMethod(project, rootUiName);
+  const uiBody = generateUiMethod(project, uiLayer);
+
+  // Root-level elements are the real named panels CuiHelper.DestroyUi needs to
+  // target (there is no single implicit "root" — Rust CUI has no such concept).
+  const rootNames = Array.from(
+    new Set(
+      project.elements
+        .filter((e) => e.parentId === null && e.visible)
+        .map((e) => e.name),
+    ),
+  );
+  const destroyCalls = (indent: string) =>
+    rootNames.length > 0
+      ? rootNames.map((n) => `${indent}CuiHelper.DestroyUi(player, "${escapeCs(n)}");`).join("\n")
+      : `${indent}CuiHelper.DestroyUi(player, UiRoot);`;
 
   const buttons = project.elements.filter((e) => e.kind === "button" && e.command);
   const inputs = project.elements.filter((e) => e.kind === "input");
@@ -246,12 +275,12 @@ namespace Oxide.Plugins
     [Description("Сгенерировано в Rust CUI Builder")]
     public class ${pluginClass} : ${baseClass(project.runtime)}
     {
-        private const string UiRoot = "${rootUiName}";
+        private const string UiRoot = "${rootNames[0] ?? `${pluginClass}_root`}";
 
         ${methodAttr(project.runtime, commandName)}
         ${openHandlerSignature(project.runtime, "Open" + pluginClass)}
         {
-            CuiHelper.DestroyUi(player, UiRoot);
+${destroyCalls("            ")}
             var container = new CuiElementContainer();
 
 ${uiBody}
@@ -264,7 +293,7 @@ ${uiBody}
         {
             var player = arg.Player();
             if (player == null) return;
-            CuiHelper.DestroyUi(player, UiRoot);
+${destroyCalls("            ")}
         }
 
 ${commandHandlers}${commandHandlers && inputHandlers ? "\n\n" : ""}${inputHandlers}

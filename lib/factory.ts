@@ -28,6 +28,8 @@ export function makeElement(partial: Partial<CuiElement> & { kind: CuiElement["k
     command: partial.kind === "button" ? "ui.action" : "",
     closesId: "",
     imageUrl: "",
+    sprite: "",
+    material: "",
     placeholder: "Введите текст...",
     charLimit: 64,
     password: false,

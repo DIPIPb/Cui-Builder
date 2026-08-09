@@ -137,6 +137,27 @@ export function Inspector({
         </label>
       )}
 
+      {el.kind === "panel" && el.hasImage && (
+        <>
+          <Field label="Sprite (игровой ассет)">
+            <input
+              value={el.sprite}
+              onChange={(e) => onChange({ sprite: e.target.value })}
+              placeholder="Assets/Icons/rust.png"
+              className="field font-mono"
+            />
+          </Field>
+          <Field label="Material (опционально)">
+            <input
+              value={el.material}
+              onChange={(e) => onChange({ material: e.target.value })}
+              placeholder="assets/content/ui/uibackgroundblur.mat"
+              className="field font-mono"
+            />
+          </Field>
+        </>
+      )}
+
       {isText && (
         <>
           <div className="grid grid-cols-2 gap-2">
@@ -230,14 +251,32 @@ export function Inspector({
       )}
 
       {el.kind === "image" && (
-        <Field label="URL изображения">
-          <input
-            value={el.imageUrl}
-            onChange={(e) => onChange({ imageUrl: e.target.value })}
-            placeholder="https://..."
-            className="field"
-          />
-        </Field>
+        <>
+          <Field label="Sprite (игровой ассет — приоритетнее URL)">
+            <input
+              value={el.sprite}
+              onChange={(e) => onChange({ sprite: e.target.value })}
+              placeholder="Assets/Icons/rust.png"
+              className="field font-mono"
+            />
+          </Field>
+          <Field label="URL изображения (если Sprite пуст)">
+            <input
+              value={el.imageUrl}
+              onChange={(e) => onChange({ imageUrl: e.target.value })}
+              placeholder="https://..."
+              className="field"
+            />
+          </Field>
+          <Field label="Material (опционально)">
+            <input
+              value={el.material}
+              onChange={(e) => onChange({ material: e.target.value })}
+              placeholder="assets/content/ui/uibackgroundblur.mat"
+              className="field font-mono"
+            />
+          </Field>
+        </>
       )}
 
       <div className="h-px bg-edge" />

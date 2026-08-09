@@ -43,6 +43,12 @@ export function loadProject(id: string): Project | null {
     if (!parsed.background) {
       parsed.background = { enabled: true, url: "", opacity: 0.55 };
     }
+    if (Array.isArray(parsed.elements)) {
+      for (const el of parsed.elements as Array<Record<string, unknown>>) {
+        if (typeof el.sprite !== "string") el.sprite = "";
+        if (typeof el.material !== "string") el.material = "";
+      }
+    }
     return parsed;
   } catch {
     return null;

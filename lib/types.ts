@@ -45,7 +45,9 @@ export type CuiElement = {
   closesId: string; // id of a panel this button destroys on click, "" = none
 
   // image-only
-  imageUrl: string;
+  imageUrl: string; // http(s) URL -> CuiRawImageComponent.Url
+  sprite: string; // in-game asset path, e.g. "Assets/Icons/rust.png" -> CuiImageComponent.Sprite
+  material: string; // optional material path -> Material on Image/RawImage component
 
   // input-only
   placeholder: string;

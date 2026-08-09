@@ -72,11 +72,18 @@ function reducer(state: State, action: Action): State {
       };
     }
     case "MOVE_Z": {
-      const idx = state.project.elements.findIndex((e) => e.id === action.id);
-      if (idx === -1) return state;
-      const swapWith = action.dir === "up" ? idx + 1 : idx - 1;
-      if (swapWith < 0 || swapWith >= state.project.elements.length) return state;
       const elements = [...state.project.elements];
+      const idx = elements.findIndex((e) => e.id === action.id);
+      if (idx === -1) return state;
+      const parentId = elements[idx].parentId;
+      // Only swap with the nearest sibling (same parentId) in render order,
+      // so raising/lowering a layer can't jump across unrelated subtrees.
+      const step = action.dir === "up" ? 1 : -1;
+      let swapWith = idx + step;
+      while (swapWith >= 0 && swapWith < elements.length && elements[swapWith].parentId !== parentId) {
+        swapWith += step;
+      }
+      if (swapWith < 0 || swapWith >= elements.length) return state;
       [elements[idx], elements[swapWith]] = [elements[swapWith], elements[idx]];
       return { ...state, project: { ...state.project, elements } };
     }

@@ -5,6 +5,32 @@ import { Icon, type IconName } from "./Icon";
 import type { CuiElement } from "@/lib/types";
 import { getDepth } from "@/lib/geometry";
 
+/**
+ * Groups elements by parent/child so the layer list actually reflects the
+ * hierarchy (parent, then its children indented right below it), instead of
+ * a flat reverse() that can interleave unrelated subtrees.
+ * Within each parent, later-in-array (rendered later, i.e. on top) siblings
+ * are listed first.
+ */
+function buildLayerOrder(elements: CuiElement[]): CuiElement[] {
+  const childrenOf = new Map<string | null, CuiElement[]>();
+  for (const el of elements) {
+    const arr = childrenOf.get(el.parentId) ?? [];
+    arr.push(el);
+    childrenOf.set(el.parentId, arr);
+  }
+  const out: CuiElement[] = [];
+  function visit(parentId: string | null) {
+    const kids = [...(childrenOf.get(parentId) ?? [])].reverse();
+    for (const kid of kids) {
+      out.push(kid);
+      visit(kid.id);
+    }
+  }
+  visit(null);
+  return out;
+}
+
 function kindIcon(kind: CuiElement["kind"]): IconName {
   if (kind === "label") return "type";
   if (kind === "button") return "pointer";
@@ -27,7 +53,7 @@ export function LayersPanel({
   onMoveZ: (id: string, dir: "up" | "down") => void;
 }) {
   const [open, setOpen] = useState(true);
-  const ordered = [...elements].reverse(); // top of list = top of stack (rendered last)
+  const ordered = buildLayerOrder(elements); // grouped by tree, top of list = top of stack within each parent
 
   return (
     <section>
