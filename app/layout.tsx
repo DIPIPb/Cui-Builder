@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { SourceGuard } from "@/components/SourceGuard";
 
 export const metadata: Metadata = {
   title: "Rust CUI Builder",
@@ -14,7 +15,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="ru">
-      <body>{children}</body>
+      <body>
+        <SourceGuard />
+        {children}
+      </body>
     </html>
   );
 }

@@ -33,7 +33,7 @@ export function LayersPanel({
     <section>
       <button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between px-4 py-3 text-left text-[10px] font-bold tracking-[.16em] text-[#8192b5]"
+        className="flex w-full items-center justify-between px-4 py-3 text-left text-[10px] font-mono font-bold tracking-[.16em] text-[#8192b5]"
       >
         <span className="flex items-center gap-2">
           <Icon name="layers" size={13} className="text-accent2" />

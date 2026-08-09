@@ -37,7 +37,13 @@ export function loadProject(id: string): Project | null {
   if (!isBrowser()) return null;
   try {
     const raw = window.localStorage.getItem(PROJECT_KEY(id));
-    return raw ? (JSON.parse(raw) as Project) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Project;
+    // Backfill fields added after this project was first saved.
+    if (!parsed.background) {
+      parsed.background = { enabled: true, url: "", opacity: 0.55 };
+    }
+    return parsed;
   } catch {
     return null;
   }

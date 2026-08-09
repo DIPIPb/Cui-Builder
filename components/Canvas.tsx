@@ -22,13 +22,15 @@ export function Canvas({
   elements,
   selectedId,
   zoom,
+  background,
   onSelect,
   onUpdate,
 }: {
   elements: CuiElement[];
   selectedId: string | null;
   zoom: number;
-  onSelect: (id: string) => void;
+  background?: { enabled: boolean; url: string; opacity: number };
+  onSelect: (id: string | null) => void;
   onUpdate: (id: string, patch: Partial<CuiElement>) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -112,13 +114,22 @@ export function Canvas({
       ref={containerRef}
       className="relative shadow-[0_24px_70px_rgba(0,0,0,.55),0_0_0_1px_#3c5279]"
       style={{ width: CANVAS_W, height: CANVAS_H, background: "#060b12", overflow: "hidden" }}
-      onPointerDown={() => onSelect("root")}
+      onPointerDown={() => onSelect(null)}
     >
+      {background?.enabled && (
+        <img
+          src={background.url || "/backgrounds/rust-reference.jpg"}
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          style={{ opacity: background.opacity }}
+          draggable={false}
+        />
+      )}
       <div
-        className="pointer-events-none absolute inset-0 opacity-20"
+        className="pointer-events-none absolute inset-0 opacity-[.14]"
         style={{
           backgroundImage:
-            "linear-gradient(#273653 1px, transparent 1px), linear-gradient(90deg, #273653 1px, transparent 1px)",
+            "linear-gradient(#8fa9cc 1px, transparent 1px), linear-gradient(90deg, #8fa9cc 1px, transparent 1px)",
           backgroundSize: "32px 32px",
         }}
       />

@@ -148,5 +148,6 @@ export function makeDefaultProject(name = "Untitled Project"): Project {
     pluginName: "OutpostControl",
     commandName: "outpost",
     elements: defaultElements(),
+    background: { enabled: true, url: "", opacity: 0.55 },
   };
 }

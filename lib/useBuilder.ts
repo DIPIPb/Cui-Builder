@@ -24,6 +24,7 @@ type Action =
   | { type: "SET_PARENT"; id: string; parentId: string | null }
   | { type: "MOVE_Z"; id: string; dir: "up" | "down" }
   | { type: "SET_META"; patch: Partial<Pick<Project, "name" | "runtime" | "pluginName" | "commandName">> }
+  | { type: "SET_BACKGROUND"; patch: Partial<Project["background"]> }
   | { type: "LOAD_PROJECT"; project: Project }
   | { type: "RESET" }
   | { type: "DUPLICATE"; id: string };
@@ -49,7 +50,6 @@ function reducer(state: State, action: Action): State {
       };
     }
     case "DELETE": {
-      if (action.id === "root" && state.project.elements.length === 1) return state;
       const doomed = new Set([action.id, ...getDescendantIds(state.project.elements, action.id)]);
       const elements = state.project.elements.filter((e) => !doomed.has(e.id));
       const selectedId = state.selectedId && doomed.has(state.selectedId) ? elements[0]?.id ?? null : state.selectedId;
@@ -82,6 +82,8 @@ function reducer(state: State, action: Action): State {
     }
     case "SET_META":
       return { ...state, project: { ...state.project, ...action.patch } };
+    case "SET_BACKGROUND":
+      return { ...state, project: { ...state.project, background: { ...state.project.background, ...action.patch } } };
     case "LOAD_PROJECT":
       return { project: action.project, selectedId: action.project.elements[0]?.id ?? null };
     case "RESET": {

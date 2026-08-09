@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Icon } from "./Icon";
 import { Canvas } from "./Canvas";
 import { ComponentLibrary } from "./ComponentLibrary";
@@ -17,6 +17,7 @@ export function RustCuiBuilder() {
   const b = useBuilder();
   const [tab, setTab] = useState<"preview" | "code">("preview");
   const [zoom, setZoom] = useState(70);
+  const bgFileInputRef = useRef<HTMLInputElement>(null);
 
   const code = useMemo(() => generateFullPlugin(b.project), [b.project]);
   const availablePanels = useMemo(() => panelElements(b.elements), [b.elements]);
@@ -33,12 +34,12 @@ export function RustCuiBuilder() {
     <main className="min-h-screen w-full overflow-hidden bg-canvas text-[#dbe7ff]">
       <header className="flex h-14 items-center justify-between border-b border-edge bg-panel px-4">
         <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-accent shadow-[0_0_22px_rgba(79,140,255,.35)]">
-            <Icon name="brand" size={18} strokeWidth={1.7} />
+          <div className="flex h-8 w-8 items-center justify-center rounded border border-accent2/50 bg-[#1a130d] font-mono text-[13px] font-bold text-accent2">
+            {"{ }"}
           </div>
           <div>
-            <div className="text-[13px] font-bold tracking-[.16em] text-[#f1f5ff]">
-              RUST CUI <span className="text-[#70a5ff]">BUILDER</span>
+            <div className="font-mono text-[13px] font-bold tracking-[.16em] text-[#f1f5ff]">
+              RUST_CUI<span className="text-accent2">.BUILDER</span>
             </div>
             <input
               value={b.project.pluginName}
@@ -49,7 +50,7 @@ export function RustCuiBuilder() {
         </div>
         <div className="hidden items-center gap-2 md:flex">
           <span className="mr-2 flex items-center gap-2 text-[11px] text-[#7384a6]">
-            <span className={`h-2 w-2 rounded-full ${b.saved ? "bg-good shadow-[0_0_10px_#45d39b]" : "bg-[#f5c453]"}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${b.saved ? "bg-good" : "bg-[#f5c453]"}`} />
             {b.saved ? "СОХРАНЕНО В БРАУЗЕРЕ" : "СОХРАНЕНИЕ…"}
           </span>
           <ProjectsMenu currentProject={b.project} onSwitch={(p) => b.switchProject(p)} />
@@ -129,6 +130,65 @@ export function RustCuiBuilder() {
               </button>
             </div>
             <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 border-l border-[#26344e] pl-2">
+                <button
+                  data-testid="button-toggle-background"
+                  onClick={() => b.dispatch({ type: "SET_BACKGROUND", patch: { enabled: !b.project.background.enabled } })}
+                  title="Референс-скриншот из игры за холстом"
+                  className={`flex items-center gap-1.5 rounded px-2 py-1.5 text-[10px] font-semibold ${
+                    b.project.background.enabled ? "bg-[#22303f] text-[#cfe3f7]" : "text-[#7d90b4] hover:bg-[#1a2943]"
+                  }`}
+                >
+                  <Icon name="layout" size={13} />
+                  ФОН
+                </button>
+                {b.project.background.enabled && (
+                  <>
+                    <input
+                      type="range"
+                      min={0.1}
+                      max={1}
+                      step={0.05}
+                      value={b.project.background.opacity}
+                      onChange={(e) => b.dispatch({ type: "SET_BACKGROUND", patch: { opacity: Number(e.target.value) } })}
+                      className="w-20 accent-accent"
+                      title="Прозрачность фона"
+                    />
+                    <button
+                      onClick={() => bgFileInputRef.current?.click()}
+                      title="Загрузить свой скриншот"
+                      className="rounded p-1.5 text-[#7d90b4] hover:bg-[#1a2943] hover:text-white"
+                    >
+                      <Icon name="upload" size={13} />
+                    </button>
+                    {b.project.background.url && (
+                      <button
+                        onClick={() => b.dispatch({ type: "SET_BACKGROUND", patch: { url: "" } })}
+                        title="Вернуть стандартный референс"
+                        className="rounded p-1.5 text-[#7d90b4] hover:bg-[#1a2943] hover:text-white"
+                      >
+                        <Icon name="refresh" size={13} />
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
+              <input
+                ref={bgFileInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    b.dispatch({ type: "SET_BACKGROUND", patch: { url: String(reader.result), enabled: true } });
+                  };
+                  reader.readAsDataURL(file);
+                  e.target.value = "";
+                }}
+              />
               <div className="ml-2 flex items-center gap-1 border-l border-[#26344e] pl-2">
                 <button
                   data-testid="button-zoom-out"
@@ -152,12 +212,19 @@ export function RustCuiBuilder() {
           </div>
 
           {tab === "preview" ? (
-            <div className="relative flex flex-1 items-center justify-center overflow-auto bg-[radial-gradient(circle_at_50%_40%,#172642_0%,#0a0f1a_48%)] p-8">
+            <div
+              className="relative flex flex-1 items-center justify-center overflow-auto p-8"
+              style={{
+                background:
+                  "#0a0d13 repeating-linear-gradient(135deg, rgba(255,255,255,.018) 0 1px, transparent 1px 26px)",
+              }}
+            >
               <div style={{ transform: `scale(${zoom / 100})`, transition: "transform 120ms ease" }}>
                 <Canvas
                   elements={b.elements}
                   selectedId={b.selectedId}
                   zoom={zoom}
+                  background={b.project.background}
                   onSelect={(id) => b.dispatch({ type: "SELECT", id })}
                   onUpdate={(id, patch) => b.dispatch({ type: "UPDATE", id, patch })}
                 />
@@ -188,7 +255,7 @@ export function RustCuiBuilder() {
 
         <aside className="w-full shrink-0 border-t border-edge bg-panel md:w-[290px] md:border-l md:border-t-0 md:overflow-y-auto">
           <div className="flex h-11 items-center justify-between border-b border-edge px-4">
-            <span className="flex items-center gap-2 text-[10px] font-bold tracking-[.16em] text-[#9aabd0]">
+            <span className="flex items-center gap-2 text-[10px] font-mono font-bold tracking-[.16em] text-[#9aabd0]">
               <Icon name="settings" size={14} className="text-accent2" />
               INSPECTOR
             </span>

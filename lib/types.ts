@@ -64,6 +64,11 @@ export type Project = {
   pluginName: string;
   commandName: string;
   elements: CuiElement[];
+  background: {
+    enabled: boolean;
+    url: string; // "" = use built-in reference screenshot
+    opacity: number; // 0..1
+  };
 };
 
 export type ProjectSummary = Pick<Project, "id" | "name" | "updatedAt">;

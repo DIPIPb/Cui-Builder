@@ -126,9 +126,9 @@ export function ProjectsMenu({
         ПРОЕКТЫ
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-2 w-80 rounded-lg border border-edge bg-[#0e1526] shadow-2xl">
+        <div className="absolute right-0 z-30 mt-2 w-80 rounded border border-edge bg-[#0e1526]">
           <div className="flex items-center justify-between border-b border-edge px-3 py-2">
-            <span className="text-[10px] font-bold tracking-[.12em] text-[#8192b5]">СОХРАНЁННЫЕ ПРОЕКТЫ</span>
+            <span className="text-[10px] font-mono font-bold tracking-[.12em] text-[#8192b5]">СОХРАНЁННЫЕ ПРОЕКТЫ</span>
             <div className="flex gap-1">
               <button
                 onClick={() => fileInputRef.current?.click()}

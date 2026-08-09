@@ -65,8 +65,7 @@ export function Inspector({
           <button
             onClick={onDelete}
             title="Удалить"
-            disabled={el.id === "root"}
-            className="rounded p-2 text-[#7588a9] hover:bg-[#3a202d] hover:text-[#ff829d] disabled:opacity-30"
+            className="rounded p-2 text-[#7588a9] hover:bg-[#3a202d] hover:text-[#ff829d]"
           >
             <Icon name="trash" size={14} />
           </button>
@@ -75,22 +74,20 @@ export function Inspector({
 
       <div className="h-px bg-edge" />
 
-      {el.id !== "root" && (
-        <Field label="Родительская панель">
-          <select
-            value={el.parentId ?? ""}
-            onChange={(e) => onReparent(e.target.value || null)}
-            className="field"
-          >
-            <option value="">(корень экрана)</option>
-            {availableParents.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
-        </Field>
-      )}
+      <Field label="Родительская панель">
+        <select
+          value={el.parentId ?? ""}
+          onChange={(e) => onReparent(e.target.value || null)}
+          className="field"
+        >
+          <option value="">(корень экрана)</option>
+          {availableParents.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </Field>
 
       {isText && (
         <Field label={el.kind === "input" ? "Плейсхолдер" : "Текст"}>
@@ -307,14 +304,9 @@ export function Inspector({
         </span>
       </button>
 
-      <div className="rounded border border-[#283b5d] bg-[#101b30] p-3 text-[10px] leading-5 text-[#7389b0]">
-        <div className="mb-1 flex items-center gap-2 font-bold text-[#a5bbdf]">
-          <Icon name="help" size={13} className="text-accent" />
-          CUI TIP
-        </div>
-        Anchor — нормализованная позиция (0–1) относительно родителя. Offset — точное смещение в пикселях поверх
-        anchor-позиции. Двигайте элемент на холсте мышкой или правьте цифры здесь.
-      </div>
+      <p className="text-[10px] leading-5 text-[#5f7396]">
+        Anchor — нормализованная позиция (0–1) относительно родителя. Offset — смещение в пикселях поверх anchor-позиции.
+      </p>
     </div>
   );
 }
