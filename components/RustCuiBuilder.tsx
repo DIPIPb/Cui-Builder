@@ -8,6 +8,7 @@ import { LayersPanel } from "./LayersPanel";
 import { Inspector } from "./Inspector";
 import { CodePanel } from "./CodePanel";
 import { CollectionPanel } from "./CollectionPanel";
+import { FloatingPanel } from "./FloatingPanel";
 import { useBuilder } from "@/lib/useBuilder";
 import { generateFullPlugin } from "@/lib/codegen";
 import { panels as panelElements } from "@/lib/geometry";
@@ -34,9 +35,21 @@ export function RustCuiBuilder() {
 
   return (
     <main className="relative h-screen w-full overflow-hidden bg-[#05070c] text-[#dbe7ff]">
-      {/* Canvas fills the screen behind the floating panels, centered + zoomable.
-          The canvas itself renders the game reference background + grid, exactly
-          like before — the floating glass panels then sit on top of it. */}
+      {/* Honest full-screen background: covers the whole viewport (not just the
+          1280x720 canvas), no darkening vignette on top — this IS "the game". */}
+      {bg.enabled && (
+        <img
+          src={bg.url || "/backgrounds/rust-reference.jpg"}
+          alt=""
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          style={{ opacity: bg.opacity }}
+          draggable={false}
+        />
+      )}
+
+      {/* Canvas centered + zoomable; renders transparently over the full-screen
+          background above (its own background prop stays off so there's no
+          double layer / darkening). */}
       <div className="absolute inset-0 flex items-center justify-center overflow-auto p-6">
         {tab === "preview" ? (
           <div style={{ transform: `scale(${zoom / 100})`, transition: "transform 120ms ease" }}>
@@ -44,7 +57,7 @@ export function RustCuiBuilder() {
               elements={b.elements}
               selectedId={b.selectedId}
               zoom={zoom}
-              background={bg}
+              background={{ enabled: false, url: "", opacity: 0 }}
               onSelect={(id) => b.dispatch({ type: "SELECT", id })}
               onUpdate={(id, patch) => b.dispatch({ type: "UPDATE", id, patch })}
             />
@@ -56,53 +69,77 @@ export function RustCuiBuilder() {
         )}
       </div>
 
-      {/* ---- Top-left: Collection (project picker) + Add Element ---- */}
-      <div className="absolute left-4 top-16 flex max-h-[calc(100vh-9rem)] flex-col gap-3 overflow-y-auto">
+      {/* ---- Every panel below is independently draggable by its header and
+          remembers where it was dropped (localStorage), like windows on a desktop. ---- */}
+
+      <FloatingPanel
+        id="collection"
+        defaultPos={{ x: 16, y: 84 }}
+        width={300}
+        maxHeight="min(60vh, 520px)"
+        header={<span>Collection</span>}
+      >
         <CollectionPanel currentProject={b.project} onSwitch={(p) => b.switchProject(p)} />
+      </FloatingPanel>
+
+      <FloatingPanel
+        id="add-element"
+        defaultPos={{ x: 16, y: 260 }}
+        width={300}
+        header={<span>Добавить элемент</span>}
+      >
         <ComponentLibrary onAdd={b.addElement} />
-      </div>
+      </FloatingPanel>
 
-      {/* ---- Bottom-left: Hierarchy ---- */}
-      <div className="glass-panel absolute bottom-4 left-4 w-[300px] overflow-hidden" style={{ maxHeight: "min(42vh, 420px)" }}>
-        <div className="glass-header flex items-center gap-2 px-3 py-2 text-[13px] font-bold">
-          <Icon name="layers" size={13} />
-          Hierarchy
-          <span className="ml-auto rounded bg-[rgba(255,255,255,0.12)] px-1.5 py-0.5 text-[9px] font-normal text-[#c9d6ff]">{b.elements.length}</span>
-        </div>
-        <div style={{ maxHeight: "min(36vh, 370px)" }} className="overflow-hidden">
-          <LayersPanel
-            elements={b.elements}
-            selectedId={b.selectedId}
-            onSelect={(id) => b.dispatch({ type: "SELECT", id })}
-            onToggleVisible={(id) => {
-              const el = b.elements.find((e) => e.id === id);
-              if (el) b.dispatch({ type: "UPDATE", id, patch: { visible: !el.visible } });
-            }}
-            onMoveZ={(id, dir) => b.dispatch({ type: "MOVE_Z", id, dir })}
-          />
-        </div>
-      </div>
+      <FloatingPanel
+        id="hierarchy"
+        defaultPos={{ x: 16, y: 420 }}
+        width={300}
+        maxHeight="min(42vh, 420px)"
+        header={
+          <>
+            <Icon name="layers" size={13} />
+            Hierarchy
+            <span className="ml-auto rounded bg-[rgba(255,255,255,0.12)] px-1.5 py-0.5 text-[9px] font-normal text-[#c9d6ff]">{b.elements.length}</span>
+          </>
+        }
+      >
+        <LayersPanel
+          elements={b.elements}
+          selectedId={b.selectedId}
+          onSelect={(id) => b.dispatch({ type: "SELECT", id })}
+          onToggleVisible={(id) => {
+            const el = b.elements.find((e) => e.id === id);
+            if (el) b.dispatch({ type: "UPDATE", id, patch: { visible: !el.visible } });
+          }}
+          onMoveZ={(id, dir) => b.dispatch({ type: "MOVE_Z", id, dir })}
+        />
+      </FloatingPanel>
 
-      {/* ---- Right: Inspector ---- */}
-      <div className="glass-panel absolute right-4 top-4 flex w-[300px] flex-col overflow-hidden" style={{ maxHeight: "calc(100vh - 32px)" }}>
-        <div className="glass-header flex items-center gap-2 px-3 py-2 text-[13px] font-bold">
-          <Icon name="settings" size={13} />
-          Inspector
-        </div>
-        <div className="min-h-0 flex-1 overflow-hidden">
-          <Inspector
-            element={b.selected}
-            panels={availablePanels}
-            onChange={(patch) => b.selected && b.dispatch({ type: "UPDATE", id: b.selected.id, patch })}
-            onDelete={() => b.selected && b.dispatch({ type: "DELETE", id: b.selected.id })}
-            onDuplicate={() => b.selected && b.dispatch({ type: "DUPLICATE", id: b.selected.id })}
-            onReparent={(parentId) => b.selected && b.dispatch({ type: "SET_PARENT", id: b.selected.id, parentId })}
-          />
-        </div>
-      </div>
+      <FloatingPanel
+        id="inspector"
+        defaultPos={{ x: 940, y: 16 }}
+        width={300}
+        maxHeight="calc(100vh - 32px)"
+        header={
+          <>
+            <Icon name="settings" size={13} />
+            Inspector
+          </>
+        }
+      >
+        <Inspector
+          element={b.selected}
+          panels={availablePanels}
+          onChange={(patch) => b.selected && b.dispatch({ type: "UPDATE", id: b.selected.id, patch })}
+          onDelete={() => b.selected && b.dispatch({ type: "DELETE", id: b.selected.id })}
+          onDuplicate={() => b.selected && b.dispatch({ type: "DUPLICATE", id: b.selected.id })}
+          onReparent={(parentId) => b.selected && b.dispatch({ type: "SET_PARENT", id: b.selected.id, parentId })}
+        />
+      </FloatingPanel>
 
-      {/* ---- Bottom-center: toolbar (view mode, zoom, background, plugin target, export) ---- */}
-      <div className="glass-panel absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 px-2.5 py-1.5">
+      {/* ---- Bottom-center toolbar (view mode, zoom, background, reset) ---- */}
+      <div className="glass-panel absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 px-2.5 py-1.5" style={{ zIndex: 5 }}>
         <div className="flex items-center gap-1 rounded border border-[rgba(140,165,220,0.2)] bg-[rgba(8,12,22,0.4)] p-0.5">
           <button
             data-testid="button-tab-preview"
@@ -127,7 +164,7 @@ export function RustCuiBuilder() {
         <button
           data-testid="button-toggle-background"
           onClick={() => b.dispatch({ type: "SET_BACKGROUND", patch: { enabled: !bg.enabled } })}
-          title="Референс-скриншот из игры за холстом"
+          title="Референс-скриншот из игры на весь экран"
           className={`flex items-center gap-1.5 rounded px-2 py-1 text-[10px] font-semibold ${bg.enabled ? "bg-[rgba(120,150,220,0.35)] text-white" : "text-[#9fb2d9] hover:bg-[rgba(140,165,220,0.15)]"}`}
         >
           <Icon name="layout" size={12} />
@@ -199,8 +236,8 @@ export function RustCuiBuilder() {
         </button>
       </div>
 
-      {/* ---- Top-center: plugin meta + save status ---- */}
-      <div className="glass-panel absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-2 px-3 py-1.5">
+      {/* ---- Top-center: plugin meta (name + runtime target) ---- */}
+      <div className="glass-panel absolute left-1/2 top-4 flex -translate-x-1/2 items-center gap-2 px-3 py-1.5" style={{ zIndex: 5 }}>
         <div className="flex h-6 w-6 items-center justify-center rounded bg-[rgba(120,150,220,0.3)] font-mono text-[11px] font-bold text-[#c9d6ff]">{"{ }"}</div>
         <input
           value={b.project.pluginName}
@@ -220,11 +257,6 @@ export function RustCuiBuilder() {
             </button>
           ))}
         </div>
-        <div className="h-5 w-px bg-[rgba(140,165,220,0.25)]" />
-        <span className="flex items-center gap-1.5 text-[10px] text-[#9fb2d9]">
-          <span className={`h-1.5 w-1.5 rounded-full ${b.saved ? "bg-[#4bbf8a]" : "bg-[#f5c453]"}`} />
-          {b.saved ? "СОХРАНЕНО" : "СОХРАНЕНИЕ…"}
-        </span>
       </div>
     </main>
   );

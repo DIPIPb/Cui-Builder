@@ -52,7 +52,6 @@ export type CuiElement = {
   // input-only
   placeholder: string;
   charLimit: number;
-  password: boolean;
 
   // shared
   fadeIn: number;

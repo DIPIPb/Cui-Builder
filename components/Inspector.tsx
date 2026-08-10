@@ -1,7 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import type { CuiElement, ElementKind, TextAlign } from "@/lib/types";
-import { CANVAS_H, CANVAS_W } from "@/lib/constants";
+import { CANVAS_H, CANVAS_W, CUI_MATERIALS, CUI_SPRITES } from "@/lib/constants";
 import { Icon } from "./Icon";
 
 const ALIGN_OPTIONS: TextAlign[] = [
@@ -240,25 +241,117 @@ function ImageComponentFields({ el, onChange }: { el: CuiElement; onChange: (pat
   return (
     <>
       {el.kind === "image" && (
-        <Field label="Sprite (игровой ассет)">
-          <input value={el.sprite} onChange={(e) => onChange({ sprite: e.target.value })} placeholder="Assets/Icons/rust.png" className="glass-field w-full px-2 py-1 font-mono text-[10px]" />
-        </Field>
+        <>
+          <Field label="URL изображения (по ссылке)">
+            <input value={el.imageUrl} onChange={(e) => onChange({ imageUrl: e.target.value })} placeholder="https://i.imgur.com/xxxxx.png" className="glass-field w-full px-2 py-1 text-[10px]" />
+          </Field>
+          {el.imageUrl && <ImageUrlPreview url={el.imageUrl} />}
+        </>
       )}
-      {el.kind === "image" && (
-        <Field label="URL (если Sprite пуст)">
-          <input value={el.imageUrl} onChange={(e) => onChange({ imageUrl: e.target.value })} placeholder="https://..." className="glass-field w-full px-2 py-1 text-[10px]" />
-        </Field>
-      )}
-      {el.kind === "panel" && (
-        <Field label="Sprite (игровой ассет)">
-          <input value={el.sprite} onChange={(e) => onChange({ sprite: e.target.value })} placeholder="Assets/Icons/rust.png" className="glass-field w-full px-2 py-1 font-mono text-[10px]" />
-        </Field>
-      )}
-      <Field label="Material">
-        <input value={el.material} onChange={(e) => onChange({ material: e.target.value })} placeholder="assets/content/ui/uibackgroundblur.mat" className="glass-field w-full px-2 py-1 font-mono text-[10px]" />
-      </Field>
+      <PickerField
+        label="Sprite (встроенный ассет игры)"
+        value={el.sprite}
+        onChange={(v) => onChange({ sprite: v })}
+        options={CUI_SPRITES}
+        placeholder="Assets/Icons/rust.png"
+      />
+      <PickerField
+        label="Material"
+        value={el.material}
+        onChange={(v) => onChange({ material: v })}
+        options={CUI_MATERIALS}
+        placeholder="assets/content/ui/uibackgroundblur.mat"
+      />
       <ColorField label="Color" hex={el.colorHex} alpha={el.colorAlpha} onHex={(v) => onChange({ colorHex: v })} onAlpha={(v) => onChange({ colorAlpha: v })} />
     </>
+  );
+}
+
+/**
+ * Shows a live preview of an image URL, with a clear explanation when it fails
+ * to load — most commonly because the domain (e.g. i.imgur.com) isn't reachable
+ * from this browser preview, even though Rust's game client will fetch it fine
+ * server-side once the plugin is running (no CORS/hotlink restrictions there).
+ */
+function ImageUrlPreview({ url }: { url: string }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className="overflow-hidden rounded border border-[rgba(140,165,220,0.2)]">
+      {!failed ? (
+        <img
+          src={url}
+          alt=""
+          onError={() => setFailed(true)}
+          onLoad={() => setFailed(false)}
+          className="h-20 w-full object-cover"
+        />
+      ) : (
+        <div className="flex h-20 flex-col items-center justify-center gap-1 bg-[rgba(8,12,22,0.5)] px-2 text-center">
+          <Icon name="eye-off" size={14} className="text-[#6f81a8]" />
+          <span className="text-[9px] leading-snug text-[#7f92bb]">
+            Не грузится в превью браузера — обычный хотлинк-запрет сайта. В игре Rust подтянет её сам, без этого ограничения.
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A select of known-good values with a "своё значение…" escape hatch that reveals a free-text input. */
+function PickerField({
+  label,
+  value,
+  onChange,
+  options,
+  placeholder,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  options: { label: string; value: string }[];
+  placeholder: string;
+}) {
+  const matches = options.some((o) => o.value === value);
+  const [customMode, setCustomMode] = useState(!matches && value !== "");
+
+  return (
+    <Field label={label}>
+      {!customMode ? (
+        <select
+          value={matches ? value : ""}
+          onChange={(e) => {
+            if (e.target.value === "__custom__") {
+              setCustomMode(true);
+              return;
+            }
+            onChange(e.target.value);
+          }}
+          className="glass-field w-full px-2 py-1 text-[10px]"
+        >
+          {!matches && <option value="">— выбрать —</option>}
+          {options.map((o) => (
+            <option key={o.value || o.label} value={o.value}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <div className="flex gap-1">
+          <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="glass-field flex-1 px-2 py-1 font-mono text-[10px]" />
+          <button
+            type="button"
+            onClick={() => {
+              setCustomMode(false);
+              onChange("");
+            }}
+            title="Вернуться к списку"
+            className="rounded border border-[rgba(140,165,220,0.25)] px-1.5 text-[#9fb2d9] hover:text-white"
+          >
+            <Icon name="x" size={10} />
+          </button>
+        </div>
+      )}
+    </Field>
   );
 }
 
@@ -308,15 +401,12 @@ function InputComponentFields({ el, onChange }: { el: CuiElement; onChange: (pat
       <Field label="Console command (submit)">
         <input value={el.command} onChange={(e) => onChange({ command: e.target.value })} placeholder="myplugin.textinput" className="glass-field w-full px-2 py-1 font-mono text-[10px]" />
       </Field>
-      <div className="grid grid-cols-2 gap-1.5">
-        <Field label="Char Limit">
-          <NumField value={el.charLimit} step={1} onChange={(v) => onChange({ charLimit: v })} />
-        </Field>
-        <label className="mt-4 flex items-center gap-1.5 text-[10px] text-[#b7c4e6]">
-          <input type="checkbox" checked={el.password} onChange={(e) => onChange({ password: e.target.checked })} className="h-3 w-3 accent-[#6f9dff]" />
-          Password
-        </label>
-      </div>
+      <Field label="Char Limit">
+        <NumField value={el.charLimit} step={1} onChange={(v) => onChange({ charLimit: v })} />
+      </Field>
+      <p className="px-1 text-[9px] leading-snug text-[#7f92bb]">
+        Rust CUI не поддерживает скрытие текста звёздочками (нет свойства Password у CuiInputFieldComponent) — это ограничение самой игры, не билдера.
+      </p>
     </>
   );
 }

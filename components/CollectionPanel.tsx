@@ -118,18 +118,7 @@ export function CollectionPanel({
   };
 
   return (
-    <div ref={rootRef} className="glass-panel w-[300px] overflow-hidden">
-      <div className="glass-header flex items-center justify-between px-3 py-2">
-        <span className="text-[13px] font-bold">Collection</span>
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          title="Список проектов"
-          className="rounded p-1 text-[#c9d6ff] hover:bg-[rgba(255,255,255,0.12)]"
-        >
-          <Icon name={expanded ? "chevron-down" : "chevron-right"} size={13} />
-        </button>
-      </div>
-
+    <div ref={rootRef} className="flex flex-col overflow-hidden">
       <div className="flex items-center gap-1.5 p-2">
         <button
           onClick={() => setExpanded((v) => !v)}
@@ -137,6 +126,13 @@ export function CollectionPanel({
           title={currentProject.name}
         >
           {currentProject.name}
+        </button>
+        <button
+          onClick={() => setExpanded((v) => !v)}
+          title="Список проектов"
+          className="rounded p-1.5 text-[#9fb2d9] hover:bg-[rgba(140,165,220,0.18)] hover:text-white"
+        >
+          <Icon name={expanded ? "chevron-down" : "chevron-right"} size={13} />
         </button>
         <button
           onClick={createNew}

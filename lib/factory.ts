@@ -32,7 +32,6 @@ export function makeElement(partial: Partial<CuiElement> & { kind: CuiElement["k
     material: "",
     placeholder: "Введите текст...",
     charLimit: 64,
-    password: false,
     fadeIn: 0,
   };
   return { ...base, ...partial };

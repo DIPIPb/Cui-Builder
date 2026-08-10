@@ -89,3 +89,52 @@ export function getDepth(elements: CuiElement[], id: string): number {
 export function panels(elements: CuiElement[]): CuiElement[] {
   return elements.filter((e) => e.kind === "panel");
 }
+
+/** How close (in canvas px) a moving edge/center must be to a guide line to snap to it. */
+export const SNAP_THRESHOLD = 6;
+
+export type SnapGuide = { axis: "x" | "y"; at: number };
+
+/**
+ * Finds snap targets (other elements' edges/centers + canvas edges/center) and,
+ * for a given set of candidate positions on one axis, returns the closest snap
+ * within threshold (or null) plus the guide line to draw for visual feedback.
+ * This is the "everything aligns to a consistent grid" behavior — like a phone
+ * photo-editor snapping a sticker to the center or to another sticker's edge.
+ */
+export function computeSnapTargets(
+  elements: CuiElement[],
+  rects: Map<string, Rect>,
+  excludeId: string,
+  canvas: { width: number; height: number },
+): { xs: number[]; ys: number[] } {
+  const xs = new Set<number>([0, canvas.width / 2, canvas.width]);
+  const ys = new Set<number>([0, canvas.height / 2, canvas.height]);
+  for (const el of elements) {
+    if (el.id === excludeId || !el.visible) continue;
+    const r = rects.get(el.id);
+    if (!r) continue;
+    xs.add(r.left);
+    xs.add(r.left + r.width / 2);
+    xs.add(rectRight(r));
+    ys.add(r.bottom);
+    ys.add(r.bottom + r.height / 2);
+    ys.add(rectTop(r));
+  }
+  return { xs: [...xs], ys: [...ys] };
+}
+
+/** Snaps a single candidate value to the closest guide within SNAP_THRESHOLD, else returns it unchanged. */
+export function snapValue(value: number, guides: number[]): { value: number; snapped: boolean; guide: number | null } {
+  let best: number | null = null;
+  let bestDist = SNAP_THRESHOLD;
+  for (const g of guides) {
+    const d = Math.abs(value - g);
+    if (d <= bestDist) {
+      bestDist = d;
+      best = g;
+    }
+  }
+  if (best === null) return { value, snapped: false, guide: null };
+  return { value: best, snapped: true, guide: best };
+}

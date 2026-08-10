@@ -167,7 +167,6 @@ function generateElementCode(
   lines.push(`${indent}            FontSize = ${Math.round(el.fontSize)},`);
   lines.push(`${indent}            Align = TextAnchor.${el.textAlign},`);
   lines.push(`${indent}            CharsLimit = ${Math.round(el.charLimit)},`);
-  lines.push(`${indent}            Password = ${el.password ? "true" : "false"},`);
   lines.push(`${indent}            Color = "${colorString(el.textColorHex, el.textColorAlpha)}",`);
   lines.push(`${indent}            Command = "${escapeCs(el.command || "ui.textinput")}"`);
   lines.push(`${indent}        },`);
